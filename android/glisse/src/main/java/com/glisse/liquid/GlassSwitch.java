@@ -67,6 +67,16 @@ public class GlassSwitch extends ViewGroup implements GlassSurface {
         });
     }
 
+    private GlassConfig.Preset preset;
+
+    void applyPreset(GlassConfig.Preset p) {
+        preset = p;
+        underlayVersion++;
+        thumb.restingColor = p.fill;
+        setStyle(p.style.capsule(true));
+        invalidate();
+    }
+
     public void setStyle(GlassStyle style) {
         thumb.setStyle(style);
     }
@@ -190,7 +200,8 @@ public class GlassSwitch extends ViewGroup implements GlassSurface {
         if (right - left <= 0 || bottom - top <= 0) return;
         final float radius = (bottom - top) / 2f;
 
-        paint.setColor(blend(palette.track, palette.on, position));
+        paint.setColor(preset == null ? blend(palette.track, palette.on, position)
+                : blend(preset.track, preset.accent, position));
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
 
         if (!underlay) {

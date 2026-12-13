@@ -6,9 +6,7 @@ Glisse Android 是一个基于传统 Android View 的实验性玻璃组件库。
 
 [接入与组件](android/README.md) · [开发路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md)
 
-| Regular | Clear | Tinted |
-| --- | --- | --- |
-| ![常规材质](docs/regular.png) | ![清透材质](docs/clear.png) | ![着色材质](docs/tinted.png) |
+组件库内置 [材质配置](android/glisse/src/main/res/raw/glisse_materials.json)。每个组件可分别定义 Regular、Clear 和 Tinted，支持在应用内局部覆盖。
 
 ## 运行 Demo
 
@@ -20,7 +18,7 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-点击 **Play background** 播放背景动画，切换 **Regular / Clear / Tinted** 对比同一场景。长按滑块并拖动，可以观察玻璃镜头如何采样轨道和移动中的背景。
+在 **组件** 页切换全局材质，直接操作各个控件。点击卡片标题可进入 **实验室** 调参，复制 JSON 或恢复当前项的默认值。**材质** 页并排展示同一组件的三种材质。右上角可开启动态背景，按住滑杆观察实时采样。
 
 ## 渲染能力
 

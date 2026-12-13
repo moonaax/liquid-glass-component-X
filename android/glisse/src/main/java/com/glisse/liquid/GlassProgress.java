@@ -11,7 +11,7 @@ import android.view.View;
 public class GlassProgress extends View implements GlassSurface {
 
     private final GlassPainter painter;
-    private final GlassStyle style;
+    private GlassStyle style;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
 
@@ -34,6 +34,12 @@ public class GlassProgress extends View implements GlassSurface {
         style.bend = 0.6f;
         style.blurDp = 3f;
         style.dropShadow = false;
+    }
+
+    void applyPreset(GlassConfig.Preset p) {
+        style = p.style.capsule(true);
+        setProgressColor(p.accent);
+        painter.invalidate();
     }
 
     public void setProgress(float progress) {

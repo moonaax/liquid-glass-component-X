@@ -18,9 +18,8 @@ import android.widget.FrameLayout;
 
 
 /**
- * The stage a piece of glass stands on. It draws its children into a snapshot
- * (without any glass) so the glass can bend what is behind it, then draws the
- * children and the glass on top as usual.
+ * Live hardware scenes retain earlier children as inputs for later glass.
+ * The software fallback captures a glass-free snapshot to avoid feedback.
  *
  * <pre>
  * &lt;com.glisse.liquid.GlassScene ...&gt;
@@ -46,6 +45,16 @@ public class GlassScene extends FrameLayout {
     private View foregroundStart;
     private View liveBackground;
     private GpuBackdrop.Source source;
+    final LayerStack stack = new LayerStack(this, super::drawChild);
+
+    /** Retained for compatibility. Live scenes now composite all direct children in draw order. */
+    @Deprecated
+    public void setTabBackdrop(View content, GlassTabBar bar) {
+        if (liveBackground == null || indexOfChild(content) <= 0 || indexOfChild(bar) <= indexOfChild(content)) {
+            throw new IllegalArgumentException("Expected background, page and tab bar in drawing order");
+        }
+    }
+
     private final android.util.LruCache<Long, Bitmap> layers = new android.util.LruCache<>(3);
     private final ViewTreeObserver.OnScrollChangedListener scrollListener = () -> {
         if (source != null) invalidateSurfaces(this);
@@ -61,6 +70,7 @@ public class GlassScene extends FrameLayout {
         }
         liveBackground = null;
         source = null;
+        stack.clear();
         foregroundStart = foreground;
         invalidateSurfaces(this);
         refresh();
@@ -75,6 +85,7 @@ public class GlassScene extends FrameLayout {
         liveBackground = background;
         layers.evictAll();
         source = null;
+        stack.clear();
         invalidateSurfaces(this);
         refresh();
     }
@@ -86,8 +97,7 @@ public class GlassScene extends FrameLayout {
     @Override
     protected boolean drawChild(Canvas canvas, View child, long time) {
         if (child != liveBackground || sCapturing || !canvas.isHardwareAccelerated()
-                || Build.VERSION.SDK_INT < 31) return super.drawChild(canvas, child, time);
-        if (source == null) source = new GpuBackdrop.Source();
+                || Build.VERSION.SDK_INT < 31) return stack.draw(canvas, child, time);
         Canvas recording = source.begin(getWidth(), getHeight());
         boolean more;
         try {
@@ -201,7 +211,18 @@ public class GlassScene extends FrameLayout {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (liveBackground != null && Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated()) {
-            super.dispatchDraw(canvas);
+            if (source == null) source = new GpuBackdrop.Source();
+            if (liveBackground.getParent() != this || liveBackground.getVisibility() != VISIBLE) {
+                // A hidden first child will not receive drawChild. Drop its old display list.
+                source.begin(getWidth(), getHeight());
+                source.end();
+            }
+            stack.begin(this, canvas, null, null);
+            try {
+                super.dispatchDraw(canvas);
+            } finally {
+                stack.end();
+            }
             return;
         }
         if (dirty && getWidth() > 0 && getHeight() > 0) {
@@ -266,7 +287,7 @@ public class GlassScene extends FrameLayout {
     }
 
     private static void invalidateSurfaces(View view) {
-        if (view instanceof GlassSurface) {
+        if (view instanceof GlassSurface || view instanceof GlassLayer) {
             view.invalidate();
         }
         if (view instanceof ViewGroup) {
@@ -312,6 +333,7 @@ public class GlassScene extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        stack.clear();
         source = null;
         layers.evictAll();
         getViewTreeObserver().removeOnScrollChangedListener(scrollListener);

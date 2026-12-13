@@ -27,6 +27,9 @@ final class GpuBackdrop {
     private Source previous;
     private int lastX, lastY, lastW, lastH, lastKey, lastUnderlay;
     private GlassUnderlay previousUnderlay;
+    private RuntimeShader opticsShader;
+    private RenderEffect frost;
+    private float frostRadius = -1f;
 
     void draw(Canvas canvas, Source source, Rect bounds, int w, int h, float radius,
               GlassStyle style, float density, float blur, float saturation, float gain,
@@ -42,8 +45,12 @@ final class GpuBackdrop {
         if (changed) {
             lens.setPosition(0, 0, (int) Math.ceil(w * scale) + 2 * pad,
                     (int) Math.ceil(h * scale) + 2 * pad);
-            RenderEffect effect = blur > 0f ? RenderEffect.createBlurEffect(
-                    blur * scale, blur * scale, Shader.TileMode.CLAMP) : null;
+            if (frostRadius != blur * scale) {
+                frostRadius = blur * scale;
+                frost = frostRadius > 0f ? RenderEffect.createBlurEffect(
+                        frostRadius, frostRadius, Shader.TileMode.CLAMP) : null;
+            }
+            RenderEffect effect = frost;
             if (Build.VERSION.SDK_INT >= 33) {
                 effect = optics(effect, style, w, h, radius, density, saturation, gain, scale, pad);
             }
@@ -81,13 +88,15 @@ final class GpuBackdrop {
     }
 
     @android.annotation.TargetApi(33)
-    private static RenderEffect optics(RenderEffect blur, GlassStyle style, int w, int h,
+    private RenderEffect optics(RenderEffect blur, GlassStyle style, int w, int h,
             float radius, float density, float saturation, float gain, float scale, int pad) {
-        RuntimeShader shader = GlassShader.create();
+        if (opticsShader == null) opticsShader = GlassShader.create();
+        RuntimeShader shader = opticsShader;
         if (shader == null) return blur;
         float depth = Math.max(0, Math.min(style.depthShare * Math.min(w, h),
                 style.maxDepthDp * density)) * scale;
         shader.setFloatUniform("uOrigin", (float) pad);
+        shader.setFloatUniform("uLens", style.convexLens ? 1f : 0f);
         shader.setFloatUniform("uPad", (float) pad, (float) pad);
         shader.setFloatUniform("uScale", 1f);
         shader.setFloatUniform("uSize", w * scale, h * scale);

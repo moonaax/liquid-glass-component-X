@@ -1,0 +1,67 @@
+{
+  "dialog": {
+    "common": {"radius": 32, "depth": 0.18, "maxDepth": 24, "dispersion": 0.07, "shine": 0.48},
+    "regular": {"blur": 22, "bend": 0.64, "color": "#DEFAFCFF", "ink": "#FF10192A", "accent": "#FF0065DD", "track": "#130E2949", "fill": "#FFFFFFFF"},
+    "clear": {"blur": 10, "bend": 0.46, "color": "#A010192B", "ink": "#FFFFFFFF", "accent": "#FF92D5FF", "track": "#26FFFFFF", "fill": "#FF06233D"},
+    "tinted": {"blur": 18, "bend": 0.56, "color": "#D42B409D", "ink": "#FFFFFFFF", "accent": "#FFF3F7FF", "track": "#26FFFFFF", "fill": "#FF233F9A"}
+  },
+  "panel": {
+    "common": {"radius": 24, "dispersion": 0.1, "shine": 0.38},
+    "regular": {"blur": 16, "bend": 0.65, "color": "#ADFFFFFF", "ink": "#FF112039"},
+    "clear": {"blur": 4, "bend": 0.48, "color": "#78081019"},
+    "tinted": {"blur": 12, "bend": 0.55, "color": "#B523419C"}
+  },
+  "button": {
+    "common": {"depth": 0.22, "dispersion": 0.1, "shine": 0.5},
+    "regular": {"blur": 9, "bend": 0.72, "color": "#D0FFFFFF", "ink": "#FF0A52B6"},
+    "clear": {"blur": 3, "bend": 0.55, "color": "#89102032"},
+    "tinted": {"blur": 8, "bend": 0.62, "color": "#DC365DDC"}
+  },
+  "text_field": {
+    "common": {"depth": 0.16, "dispersion": 0.06, "shine": 0.32},
+    "regular": {"blur": 8, "bend": 0.42, "color": "#CDFFFFFF", "ink": "#FF112039", "accent": "#AA112039"},
+    "clear": {"blur": 4, "bend": 0.38, "color": "#94091020", "ink": "#FFFFFFFF", "accent": "#D8FFFFFF"},
+    "tinted": {"blur": 10, "bend": 0.45, "color": "#C126409B", "ink": "#FFFFFFFF", "accent": "#E0FFFFFF"}
+  },
+  "progress": {
+    "common": {"shadow": false, "dispersion": 0.05, "shine": 0.3},
+    "regular": {"blur": 3, "bend": 0.4, "color": "#77FFFFFF", "ink": "#FFFFFFFF", "accent": "#FF2487FF"},
+    "clear": {"blur": 1, "bend": 0.35, "color": "#55FFFFFF", "ink": "#FFFFFFFF", "accent": "#FF82DBFF"},
+    "tinted": {"blur": 3, "bend": 0.5, "color": "#664559AF", "ink": "#FFFFFFFF", "accent": "#FFAAA0FF"}
+  },
+  "tab_bar": {
+    "common": {"depth": 0.24, "dispersion": 0.1, "shine": 0.62, "saturate": 1.5},
+    "regular": {"blur": 10, "bend": 0.82, "color": "#B0FFFFFF", "ink": "#EE000000", "accent": "#FF005CCA"},
+    "clear": {"blur": 6, "bend": 0.82, "color": "#91081019", "ink": "#FFFFFFFF", "accent": "#FF9DE9FF"},
+    "tinted": {"blur": 10, "bend": 0.82, "color": "#C623419C", "ink": "#FFFFFFFF", "accent": "#FF9DE9FF"}
+  },
+  "tab_lens": {
+    "common": {"depth": 0.28, "maxDepth": 12, "shine": 0.74, "shadow": false, "dispersion": 0.08, "saturate": 1.04},
+    "regular": {"blur": 0.6, "bend": 0.72, "color": "#1A005CA8"},
+    "clear": {"blur": 0.6, "bend": 0.72, "color": "#18FFFFFF"},
+    "tinted": {"blur": 0.6, "bend": 0.72, "color": "#20FFFFFF"}
+  },
+  "slider": {
+    "common": {"depth": 0.2, "dispersion": 0.1, "shine": 0.55, "fill": "#FFFFFFFF", "track": "#559BA8BE", "shadow": false},
+    "regular": {"blur": 2.5, "bend": 0.44, "color": "#55FFFFFF", "accent": "#FF148BFF"},
+    "clear": {"blur": 1.5, "bend": 0.44, "color": "#20FFFFFF", "accent": "#FF74D4FF"},
+    "tinted": {"blur": 2.5, "bend": 0.44, "color": "#604D70E6", "accent": "#FFAC9DFF"}
+  },
+  "switch": {
+    "common": {"depth": 0.2, "dispersion": 0.1, "shine": 0.55, "fill": "#FFFFFFFF", "track": "#559BA8BE", "shadow": false},
+    "regular": {"blur": 2.5, "bend": 0.44, "color": "#55FFFFFF", "accent": "#FF34C759"},
+    "clear": {"blur": 1.5, "bend": 0.44, "color": "#20FFFFFF", "accent": "#FF38D97B"},
+    "tinted": {"blur": 2.5, "bend": 0.44, "color": "#604D70E6", "accent": "#FF796AFF"}
+  },
+  "segments": {
+    "common": {"fill": "#E6FFFFFF", "ink": "#FF131C2E", "accent": "#FFFFFFFF", "track": "#6606142C"},
+    "regular": {},
+    "clear": {"track": "#55051124"},
+    "tinted": {"track": "#88374FA9"}
+  },
+  "spinner": {
+    "regular": {"ink": "#FFFFFFFF"},
+    "clear": {"ink": "#FF8AE2FF"},
+    "tinted": {"ink": "#FFBEADFF"}
+  }
+}

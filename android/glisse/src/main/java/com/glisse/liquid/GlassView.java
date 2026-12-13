@@ -3,6 +3,7 @@ package com.glisse.liquid;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.util.AttributeSet;
+import android.view.View;
 import android.widget.FrameLayout;
 
 /**
@@ -16,6 +17,7 @@ import android.widget.FrameLayout;
  */
 public class GlassView extends FrameLayout implements GlassSurface {
 
+    LayerStack stack;
     protected final GlassPainter painter;
     protected GlassStyle style;
 
@@ -67,8 +69,28 @@ public class GlassView extends FrameLayout implements GlassSurface {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        painter.draw(canvas, style);
-        super.dispatchDraw(canvas);
+        GlassScene scene = getChildCount() == 0 ? null : GlassPainter.findScene(this);
+        if (scene == null || scene.liveSource() == null || !canvas.isHardwareAccelerated()) {
+            painter.draw(canvas, style);
+            super.dispatchDraw(canvas);
+            return;
+        }
+        if (stack == null) stack = new LayerStack(this, super::drawChild);
+        stack.begin(scene, canvas, painter, style);
+        try {
+            super.dispatchDraw(canvas);
+        } finally {
+            stack.end();
+        }
+    }
+
+    @Override protected boolean drawChild(Canvas canvas, View child, long time) {
+        return stack == null ? super.drawChild(canvas, child, time) : stack.draw(canvas, child, time);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        stack = null;
+        super.onDetachedFromWindow();
     }
 
 }

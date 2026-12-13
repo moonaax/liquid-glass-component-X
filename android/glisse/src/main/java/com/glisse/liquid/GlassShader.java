@@ -28,6 +28,7 @@ final class GlassShader {
             "uniform float4 uTint;\n" +
             "uniform float2 uPad;\n" +
             "uniform float uOrigin;\n" +
+            "uniform float uLens;\n" +
             "uniform float uScale;\n" +
             "\n" +
             "vec3 sampleAt(float2 p) {\n" +
@@ -65,6 +66,19 @@ final class GlassShader {
             "    float2 from = p - size * 0.5;\n" +
             "    float radius = clamp(uRadius, 0.0, min(size.x, size.y) * 0.5);\n" +
             "    float edge = sdRound(from, size * 0.5, radius);\n" +
+            // A convex tab lens samples the resolved material, with no solid fill.
+            "    if (uLens > 0.5) {\n" +
+            "        float2 axis = clamp(from, -size*0.5+radius, size*0.5-radius);\n" +
+            "        float2 n = (from-axis) / max(radius, 1.0);\n" +
+            "        float rim = 1.0-smoothstep(0.0, max(1.0,uDepth), -edge);\n" +
+            "        float2 uv = p - from*0.13 - n*rim*min(radius*0.72,uBend*0.42);\n" +
+            "        float3 glass = sampleAt(uv);\n" +
+            "        float light = dot(n, float2(-0.58,-0.815));\n" +
+            "        float gloss = pow(max(light,0.0),4.0) + 0.68*pow(max(-light,0.0),5.0);\n" +
+            "        glass *= 1.0 - 0.21*rim*(1.0-gloss);\n" +
+            "        glass = mix(glass, float3(1.0), clamp(gloss*rim*0.68,0.0,1.0));\n" +
+            "        return finishGlass(glass,edge);\n" +
+            "    }\n" +
             "    if (edge <= -uDepth || uBend == 0.0) return finishGlass(sampleAt(p), edge);\n" +
             "\n" +
             // The way in from the rim, turned smoothly round each corner.

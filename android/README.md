@@ -16,7 +16,37 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 用法
 
-将背景放在 `GlassScene` 的第一个直接子 View 中，将玻璃放在后续子树。Demo 左上角的 Play background 可播放或暂停背景动画。
+将背景放在 `GlassScene` 的第一个直接子 View 中，将玻璃放在后续子树。Demo 右上角可播放或暂停背景动画。
+
+### 组件材质配置
+
+[glisse_materials.json](glisse/src/main/res/raw/glisse_materials.json) 随 AAR 分发。初始化时加载一次，切换材质时对目标 View 调用 `apply`。原有直接设置样式的 API 仍可使用。
+
+```java
+GlassConfig config = GlassConfig.load(context);
+config.apply(button, GlassConfig.Material.CLEAR);
+config.apply(slider, GlassConfig.Material.CLEAR);
+
+// 实验室复制的 JSON 可直接传给 override。仅修改 Clear 按钮。
+try {
+    GlassConfig custom = config.override("{\"button\":{\"clear\":{\"blur\":6,\"shine\":0.4}}}");
+    custom.apply(button, GlassConfig.Material.CLEAR);
+} catch (org.json.JSONException e) {
+    throw new IllegalArgumentException("材质配置无效", e);
+}
+```
+
+每个组件先读取自己的 `common`，再叠加 `regular`、`clear` 或 `tinted`。完整文件使用 `parse`，局部配置使用 `override`。覆盖时仅更新提供的字段，返回新配置。用 `resolve` 取出的副本可独立修改，再通过 `with` 写入新配置。实验室的修改只保留在当前 Activity 中。
+
+| 配置项 | 用途 |
+| --- | --- |
+| `panel`、`button`、`text_field`、`progress` | 玻璃表面，文字或进度颜色按控件指定 |
+| `slider`、`switch` | `fill` 为静止滑块，`track` 为轨道，`accent` 为激活色。按住滑块显示玻璃效果 |
+| `segments`、`spinner` | 分段选中块用 `fill` 纯色，加载指示器用 `ink` |
+| `tab_bar`、`tab_lens` | 底导航底板和选中镜头独立配置，应用到同一个 GlassTabBar |
+| `dialog` | 面板染色用 `color`，正文用 `ink`，取消按钮用 `track`，确认按钮底色和文字分别用 `accent`、`fill` |
+
+颜色使用 `#RRGGBB` 或 `#AARRGGBB`。模糊半径 `blur` 为 0–64 dp，折射强度 `bend` 为 0–2，高光 `shine` 为 0–1。
 
 ```xml
 <com.glisse.liquid.GlassScene xmlns:android="http://schemas.android.com/apk/res/android"
@@ -66,10 +96,50 @@ GlassScene scene = findViewById(R.id.scene);
 scene.setLiveBackground(findViewById(R.id.live_background));
 ```
 
+### 玻璃对话框
+
+`GlassDialog` 是当前 GlassScene 内的模态浮层。展开和收起时，玻璃、文字和按钮共用同一条动态裁剪路径。光学圆角保持不变，避免逐帧重建边缘和阴影贴图。页面挂载后，在按钮点击回调里展示。传入按钮作为展开和收起的起点，传入 null 时从中心下方展开。
+
+```java
+button.setOnClickListener(anchor -> {
+    GlassDialog dialog = new GlassDialog(anchor.getContext());
+    config.apply(dialog, GlassConfig.Material.CLEAR);
+    dialog.setTitle("保存修改？");
+    dialog.setMessage("保存后会更新当前组件的预设。");
+    dialog.setNegativeButton("取消", null);
+    dialog.setPositiveButton("保存", this::savePreset);
+    dialog.show(scene, anchor);
+});
+```
+
+按钮回调在收起完成后执行。点击遮罩、按返回键或调用 `dismiss()` 只关闭浮层。Demo 中可在「实验室 → 对话框」切换材质、调参后重新打开预览。
+
+### 浮动底栏
+
+在 GlassScene 内将 GlassTabBar 放在滚动区域之后，建议高度 64dp，并为系统导航手势预留底部间距。点击或按住横滑均可选择，松手时提交，移出底栏后松手取消。向上回滚或轻点收起的图标即可展开。
+
+```java
+GlassTabBar bar = findViewById(R.id.dock);
+bar.addTab(R.drawable.ic_home, "Home");
+bar.addTab(R.drawable.ic_music, "Music");
+bar.setListener((index, reselected) -> showPage(index));
+scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> bar.onContentScroll(y, oldY));
+bar.select(0, false);
+```
+
+启用实时背景后，按背景、滚动容器、底栏的顺序放置直接子项。底栏自动采样背景和页面，选中镜头再采样底板，最后绘制图标和文字。卡片内的导航也使用这套顺序。旧的 `setTabBackdrop` 仅保留布局校验，可移除调用。
+
+### 液态交互
+
+底栏使用独立的 Java 类 `LiquidMotion`。位置单位为单个标签宽度，速度单位为标签宽度每秒。按下、拖动和释放时调用 `aim(position, pressed, dragging)` 更新目标，反向拖动会保留瞬时速度。每个显示帧传入经过的秒数，调用 `advance(seconds)`，读取 `position()`、`lift()` 和 `stretch()`。返回 false 时仍需绘制最终状态，然后停止请求帧。禁用动画时直接调用 `snap()`。
+
+在 android 目录运行 `./gradlew :glisse:testDebugUnitTest` 验证不同刷新率下的收敛、快速反向与长按停帧。
+
 ### 组件
 
 | 类 | 对应 glisse | 说明 |
 |---|---|---|
+| `GlassTabBar` | TabBar | 浮动标签栏、滑动预览、滚动收起 |
 | `GlassView` | `Glass` | 玻璃容器，内部可放任意 View |
 | `GlassButton` | `Button` | `GLASS` / `TINTED` / `FILLED` 三种变体，按下高光 |
 | `GlassSwitch` | `Switch` | 胶囊轨道 + 玻璃镜头，滑块带弹性回弹 |
@@ -100,7 +170,20 @@ scene.setLiveBackground(findViewById(R.id.live_background));
 
 启用 setLiveBackground 且开启硬件加速时，API 31+ 将背景绘制指令录入 RenderNode，屏幕和各玻璃区域引用同一个节点。每个玻璃区域按模糊半径选择分辨率，保留采样边距，在局部节点上应用 RenderEffect。API 33+ 额外串联 AGSL 折射和色散。滚动时更新区域位置，背景动画由系统绘制树传播。背景无需逐帧回读 Bitmap。阴影和边缘贴图仍有独立缓存。
 
-只采样指定的背景子树，不含其他前景兄弟或独立 SurfaceView。Demo 使用固定在场景原点的全屏容器，动画施加在内部壁纸上。API 30 及以下和软件画布使用快照兼容路径。setFixedBackdropBefore 仍可用于静态背景。
+### 局部背景与嵌套
+
+在实时管线中，`GlassScene`、`GlassLayer` 和 `GlassView` 按直接子项的绘制顺序累积采样内容。每个子项只读前面已绘制的层，避免采到自身或后续文字。`GlassView` 的子控件还会看到面板材质。
+
+将带底色的卡片设为 `GlassLayer`（继承 LinearLayout），内部仍可用普通布局定位控件。
+
+```java
+GlassLayer card = new GlassLayer(context);
+card.setOrientation(LinearLayout.VERTICAL);
+card.setBackgroundColor(0x780D1A32);
+card.addView(bar);
+```
+
+普通 ViewGroup 传递上层采样源。若需要采样它自己的底色或内部兄弟控件，请在该层使用上述分层容器。建议只在需要合成的位置设置层级。独立 SurfaceView 不参与合成。API 30 及以下和软件画布沿用快照路径，不支持这套实时分层。`setFixedBackdropBefore` 仍可用于静态背景。
 
 ## 快照兼容管线
 

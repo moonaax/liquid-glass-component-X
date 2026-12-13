@@ -88,6 +88,16 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
         });
     }
 
+    private GlassConfig.Preset preset;
+
+    void applyPreset(GlassConfig.Preset p) {
+        preset = p;
+        underlayVersion++;
+        thumb.restingColor = p.fill;
+        setStyle(p.style.capsule(true));
+        invalidate();
+    }
+
     public void setStyle(GlassStyle style) {
         thumb.setStyle(style);
     }
@@ -183,7 +193,7 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
         rail.set(inset, cy - railHeight / 2f, getWidth() - inset, cy + railHeight / 2f);
         final float radius = railHeight / 2f;
 
-        paint.setColor(palette.rail);
+        paint.setColor(preset == null ? palette.rail : preset.track);
         canvas.drawRoundRect(rail, radius, radius, paint);
 
         // The thumb travels inside the track, but the fill spans its full width.
@@ -192,7 +202,7 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
             if (displayed < 1f) {
                 canvas.clipRect(rail.left, rail.top, rail.left + rail.width() * displayed, rail.bottom);
             }
-            paint.setColor(palette.fill);
+            paint.setColor(preset == null ? palette.fill : preset.accent);
             canvas.drawRoundRect(rail, radius, radius, paint);
             canvas.restore();
         }
@@ -209,6 +219,8 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
             case MotionEvent.ACTION_DOWN:
                 if (progressAnimator != null) progressAnimator.cancel();
                 pointer = event.getPointerId(0);
+                // Reserve the first MOVE until we know the dominant axis.
+                requestDisallowInterceptTouchEvent(true);
                 downX = event.getX();
                 downY = event.getY();
                 grabOffset = downX - (thumbLeft + thumb.getWidth() / 2f);
@@ -227,7 +239,6 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
                         return true;
                     }
                     dragging = true;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     if (!grabbed) animateLift(1f);
                 }
                 setProgressFromX(event.getX(index) - grabOffset);
@@ -255,7 +266,7 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
 
     private void finishTouch() {
         if (pointer == MotionEvent.INVALID_POINTER_ID) return;
-        if (dragging && getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+        requestDisallowInterceptTouchEvent(false);
         if (grabbed || dragging) animateLift(0f);
         pointer = MotionEvent.INVALID_POINTER_ID;
         dragging = false;

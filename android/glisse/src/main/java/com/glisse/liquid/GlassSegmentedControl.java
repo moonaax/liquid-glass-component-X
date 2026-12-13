@@ -14,7 +14,7 @@ import android.view.animation.OvershootInterpolator;
 import java.util.ArrayList;
 import java.util.List;
 
-/** iOS's segmented control: a well of glass with a lens that slides between the segments. */
+/** iOS's segmented control: a rounded track with a translucent capsule that slides between the segments. */
 public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
 
     private static final float HEIGHT_DP = 32f;
@@ -22,18 +22,16 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
     private static final float ITEM_PADDING_DP = 18f;
 
     private final List<String> items = new ArrayList<>();
-    private final GlassThumb thumb;
+    private final android.view.View thumb;
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint wellPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF well = new RectF();
-    private final RectF thumbRect = new RectF();
 
     private int selected;
     private int selectedInk = 0;
     private int unselectedInk = 0;
     private float thumbX;
     private float thumbWidth;
-    private int underlayVersion;
     private ValueAnimator animator;
     private OnSegmentChangeListener listener;
 
@@ -58,17 +56,21 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
         textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textPaint.setTextAlign(Paint.Align.CENTER);
 
-        thumb = new GlassThumb(context);
-        final GlassStyle style = GlassStyle.glass();
-        style.capsule = true;
-        thumb.restingColor = GlassPalette.of(context).segmentThumb;
-        style.color = 0x55FFFFFF;
-        style.blurDp = 0.5f;
-        style.bend = 0.5f;
-        style.dispersion = 0.4f;
-        style.shine = 0.4f;
-        thumb.setStyle(style);
+        thumb = new android.view.View(context);
+        android.graphics.drawable.GradientDrawable capsule = new android.graphics.drawable.GradientDrawable();
+        capsule.setCornerRadius(HEIGHT_DP * getResources().getDisplayMetrics().density);
+        capsule.setColor((GlassPalette.of(context).segmentThumb & 0x00FFFFFF) | 0xE6000000);
+        thumb.setBackground(capsule);
+        thumb.setElevation(2f * getResources().getDisplayMetrics().density);
         addView(thumb);
+    }
+
+    private Integer trackColor;
+
+    void applyPreset(GlassConfig.Preset p) {
+        trackColor = p.track;
+        ((android.graphics.drawable.GradientDrawable) thumb.getBackground()).setColor(p.fill);
+        setLabelColors(p.ink, p.accent);
     }
 
     public void setItems(List<String> labels) {
@@ -149,7 +151,6 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
 
         if (animator != null) animator.cancel();
         if (!animate) {
-            thumb.setLift(0f);
             thumbX = targetX;
             thumbWidth = targetWidth;
             applyThumb();
@@ -162,7 +163,6 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
         animator.setInterpolator(new OvershootInterpolator(0.7f));
         animator.addUpdateListener(animation -> {
             final float t = (float) animation.getAnimatedValue();
-            thumb.setLift(Math.max(0f, 4f * t * (1f - t)));
             thumbX = fromX + (targetX - fromX) * t;
             thumbWidth = fromWidth + (targetWidth - fromWidth) * t;
             applyThumb();
@@ -182,8 +182,7 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
         thumb.layout(0, 0, wPx, hPx);
         thumb.setTranslationX(thumbX);
         thumb.setTranslationY((getHeight() - hPx) / 2f);
-        underlayVersion++;
-        thumb.refresh();
+        thumb.invalidate();
         invalidate();
     }
 
@@ -193,12 +192,12 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
         final float density = getResources().getDisplayMetrics().density;
         final float radius = getHeight() / 2f;
         well.set(0, 0, getWidth(), getHeight());
-        wellPaint.setColor(palette.segmentWell);
+        wellPaint.setColor(trackColor == null ? palette.segmentWell : trackColor);
         canvas.drawRoundRect(well, radius, radius, wellPaint);
 
         super.dispatchDraw(canvas);
 
-        // Labels ride over the lens, as they do on iOS.
+        // Labels ride over the capsule, as they do on iOS.
         final float itemWidth = itemWidth();
         final float baseline = getHeight() / 2f
                 - (textPaint.descent() + textPaint.ascent()) / 2f;

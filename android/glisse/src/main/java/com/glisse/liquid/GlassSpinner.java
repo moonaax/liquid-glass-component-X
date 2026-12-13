@@ -16,6 +16,13 @@ public class GlassSpinner extends View {
     private final RectF blade = new RectF();
     private ValueAnimator animator;
     private float turn;
+    private int opacity;
+
+    public void setColor(int color) {
+        paint.setColor(color);
+        opacity = paint.getAlpha();
+        invalidate();
+    }
 
     public GlassSpinner(Context context) {
         this(context, null);
@@ -29,7 +36,7 @@ public class GlassSpinner extends View {
         super(context, attrs, defStyleAttr);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setColor(GlassPalette.of(context).muted);
+        setColor(GlassPalette.of(context).muted);
     }
 
     @Override
@@ -83,7 +90,7 @@ public class GlassSpinner extends View {
         for (int i = 0; i < 8; i++) {
             final float angle = (float) (i * Math.PI / 4);
             final float alpha = 0.15f + 0.85f * ((i / 8f + turn) % 1f);
-            paint.setAlpha(Math.round(255 * alpha));
+            paint.setAlpha(Math.round(opacity * alpha));
             final float sx = (float) Math.cos(angle);
             final float sy = (float) Math.sin(angle);
             canvas.drawLine(cx + sx * inner, cy + sy * inner,

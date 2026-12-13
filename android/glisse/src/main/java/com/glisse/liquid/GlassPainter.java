@@ -27,6 +27,28 @@ public final class GlassPainter {
 
     private GlassUnderlay underlay;
     private GpuBackdrop gpu;
+    private GpuBackdrop.Source input;
+    private View inputOrigin;
+    private final Rect originRect = new Rect();
+
+    void setInput(GpuBackdrop.Source value) {
+        setInput(value, null);
+    }
+
+    void setInput(GpuBackdrop.Source value, View origin) {
+        if (input == value && inputOrigin == origin) return;
+        inputOrigin = origin;
+        input = value;
+        host.invalidate();
+    }
+    private boolean resizing;
+    private boolean hostLens;
+
+    void setResizing(boolean value) {
+        if (resizing == value) return;
+        resizing = value;
+        host.invalidate();
+    }
 
     private Bitmap backdrop;
     private boolean shared;
@@ -88,7 +110,8 @@ public final class GlassPainter {
 
         GlassScene scene = findScene(host);
         GpuBackdrop.Source source = scene != null && canvas.isHardwareAccelerated()
-                ? scene.liveSource() : null;
+                ? LayerStack.inputFor(host, scene) : null;
+        if (source != null && input != null) source = input;
         if (source == null) {
             ensureBackdrop(w, h, style, palette, density, radius);
             if (backdrop == null) return;
@@ -116,7 +139,7 @@ public final class GlassPainter {
             canvas.save();
         }
 
-        if (style.dropShadow && palette.drop != 0) {
+        if (!resizing && style.dropShadow && palette.drop != 0) {
             drawShadow(canvas, w, h, radius, density, palette.drop);
         }
 
@@ -125,9 +148,14 @@ public final class GlassPainter {
         if (source != null) {
             if (gpu == null) gpu = new GpuBackdrop();
             scene.hostRect(host, hostRect);
+            if (inputOrigin != null) {
+                scene.hostRect(inputOrigin, originRect);
+                hostRect.offset(-originRect.left, -originRect.top);
+            }
             gpu.draw(canvas, source, hostRect, w, h, radius, style, density, blurDp * density,
                     saturate, gain, underlay);
         } else {
+            hostLens = style.convexLens;
             drawBentBackdrop(canvas, w, h, radius, backdropDepth, backdropReach, style.dispersion,
                     saturate, gain, blurRadius);
         }
@@ -146,7 +174,17 @@ public final class GlassPainter {
         }
 
         // The rim's light, over the frost.
-        drawRim(canvas, w, h, radius, shine, palette, density, style.rim == GlassStyle.Rim.FIELD);
+        if (resizing) {
+            // Avoid generating a full bitmap for every transient width.
+            paint.reset();
+            paint.setAntiAlias(true);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(density);
+            paint.setColor(0x50FFFFFF);
+            canvas.drawPath(path, paint);
+        } else {
+            drawRim(canvas, w, h, radius, shine, palette, density, style.rim == GlassStyle.Rim.FIELD);
+        }
 
         if (style.highlight > 0) {
             drawHighlight(canvas, w, h, style, density);
@@ -251,6 +289,7 @@ public final class GlassPainter {
                     shared ? backdropTop : backdropPad);
             shader.setFloatUniform("uScale", backdropScale);
             shader.setFloatUniform("uOrigin", 0f);
+            shader.setFloatUniform("uLens", hostLens ? 1f : 0f);
 
             shader.setInputShader("uContent", contentShader);
             shader.setFloatUniform("uSize", (float) w, (float) h);
@@ -369,6 +408,7 @@ public final class GlassPainter {
     }
 
     private static int glassColor(GlassStyle style, GlassPalette palette) {
+        if (style.convexLens) return 0;
         if (style.color != 0) return style.color;
         if (style.variant == GlassStyle.Variant.CLEAR) return palette.glassClear;
         if (style.rim == GlassStyle.Rim.FIELD) return palette.fieldGlass;
@@ -380,7 +420,7 @@ public final class GlassPainter {
         return (alpha << 24) | (style.tintColor & 0x00FFFFFF);
     }
 
-    private static GlassScene findScene(View view) {
+    static GlassScene findScene(View view) {
         android.view.ViewParent parent = view.getParent();
         while (parent != null) {
             if (parent instanceof GlassScene) return (GlassScene) parent;

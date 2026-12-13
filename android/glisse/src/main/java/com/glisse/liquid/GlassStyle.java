@@ -40,6 +40,7 @@ public final class GlassStyle {
     public float saturate = -1f;
     public float gain = -1f;
     public float shine = -1f;
+    boolean convexLens;
 
     public float alpha = 1f;
     public boolean dropShadow = true;
@@ -150,6 +151,7 @@ public final class GlassStyle {
         s.saturate = saturate;
         s.gain = gain;
         s.shine = shine;
+        s.convexLens = convexLens;
         s.alpha = alpha;
         s.dropShadow = dropShadow;
         s.highlight = highlight;
@@ -174,6 +176,7 @@ public final class GlassStyle {
         h = h * 31 + Float.floatToIntBits(saturate);
         h = h * 31 + Float.floatToIntBits(gain);
         h = h * 31 + Float.floatToIntBits(shine);
+        h = h * 31 + (convexLens ? 1 : 0);
         h = h * 31 + Float.floatToIntBits(alpha);
         return h;
     }
