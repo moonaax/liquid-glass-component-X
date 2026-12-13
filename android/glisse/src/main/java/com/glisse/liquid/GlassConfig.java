@@ -55,6 +55,7 @@ public final class GlassConfig {
                     case "track": track = color(value, at); break;
                     case "fill": fill = color(value, at); break;
                     case "color": style.color = color(value, at); break;
+                    case "smoothing": style.cornerSmoothing = number(value, 1, at); break;
                     case "radius": style.cornerRadiusDp = number(value, 256, at); break;
                     case "blur": style.blurDp = number(value, 64, at); break;
                     case "bend": style.bend = number(value, 2, at); break;
@@ -183,7 +184,7 @@ public final class GlassConfig {
         } else if (view instanceof GlassProgress) {
             ((GlassProgress) view).applyPreset(resolve(Component.PROGRESS, material));
         } else if (view instanceof GlassSpinner) {
-            ((GlassSpinner) view).setColor(resolve(Component.SPINNER, material).ink);
+            ((GlassSpinner) view).applyPreset(resolve(Component.SPINNER, material));
         } else if (view instanceof GlassView) {
             ((GlassView) view).setStyle(resolve(Component.PANEL, material).style);
         } else throw new IllegalArgumentException("Unsupported glass component " + view.getClass());

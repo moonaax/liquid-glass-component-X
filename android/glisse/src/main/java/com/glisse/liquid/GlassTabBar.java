@@ -3,7 +3,6 @@ package com.glisse.liquid;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -17,12 +16,12 @@ import android.widget.TextView;
 
 /** Floating tabs. A scrub previews a destination and commits only on release. */
 public final class GlassTabBar extends FrameLayout implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
     public interface Listener { void onSelected(int index, boolean reselected); }
 
     private final GlassView base, lens;
     private GpuBackdrop.Source material;
     private final LinearLayout row;
-    private final Path clip = new Path();
     private final int inset, slop;
     private Listener listener;
     private int selected, preview, ink, accent;
@@ -348,12 +347,10 @@ public final class GlassTabBar extends FrameLayout implements GlassSurface {
 
     @Override protected void dispatchDraw(Canvas canvas) {
         if (GlassScene.isCapturing()) return;
-        float side = Math.max(0, getWidth() - getHeight()) * collapse / 2f;
-        float radius = getHeight() / 2f;
-        clip.reset();
-        clip.addRoundRect(side, 0, getWidth() - side, getHeight(), radius, radius, Path.Direction.CW);
         canvas.save();
-        canvas.clipPath(clip);
+        canvas.translate(base.getLeft(), 0);
+        canvas.clipPath(shape.path(base.getWidth(), base.getHeight(), base.getStyle().cornerSmoothing));
+        canvas.translate(-base.getLeft(), 0);
         super.dispatchDraw(canvas);
         canvas.restore();
     }

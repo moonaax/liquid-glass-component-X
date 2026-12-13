@@ -11,7 +11,6 @@ import android.graphics.Paint;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.Path;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
 import android.os.Build;
@@ -105,10 +104,8 @@ public final class GlassDialog extends FrameLayout {
     }
 
     private void colors(Button b, int fill, int ink) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(28));
-        shape.setColor(fill);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000), shape, null));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33000000),
+                CapsuleShape.background(fill, panel.getStyle().cornerSmoothing), null));
         b.setTextColor(ink);
     }
 

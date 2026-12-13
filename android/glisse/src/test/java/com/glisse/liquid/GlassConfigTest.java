@@ -42,6 +42,18 @@ public class GlassConfigTest {
         assertEquals(config.resolve(BUTTON, CLEAR).ink, next.resolve(BUTTON, CLEAR).ink);
     }
 
+    @Test public void cornerSmoothingFitsAvailableSpace() throws Exception {
+        assertEquals(0.68f, config.resolve(DIALOG, REGULAR).style.cornerSmoothing, 0);
+        GlassConfig custom = config.override("{\"panel\":{\"clear\":{\"smoothing\":1}}}");
+        assertEquals(1f, custom.resolve(PANEL, CLEAR).style.cornerSmoothing, 0);
+        assertEquals(0.62f, custom.resolve(PANEL, REGULAR).style.cornerSmoothing, 0);
+        assertThrows(JSONException.class, () ->
+                config.override("{\"dialog\":{\"common\":{\"smoothing\":1.1}}}"));
+        assertEquals(0, ContinuousCorners.fit(160, 48, 24, 1), 0);
+        assertEquals(0.5f, ContinuousCorners.fit(160, 72, 24, 1), 0);
+        assertEquals(1, ContinuousCorners.fit(160, 96, 24, 1), 0);
+    }
+
     @Test public void editsAreIsolated() {
         GlassConfig.Preset p = config.resolve(SEGMENTS, CLEAR);
         int original = p.fill;
@@ -50,6 +62,23 @@ public class GlassConfigTest {
         p.fill = 43;
         assertEquals(original, config.resolve(SEGMENTS, CLEAR).fill);
         assertEquals(42, edited.resolve(SEGMENTS, CLEAR).fill);
+    }
+
+    @Test public void capsuleEasesAlongLongEdgeAndCollapsesToCircle() {
+        assertEquals(0.58f, ContinuousCorners.capsuleFit(330, 64, 0.58f), 0);
+        assertEquals(0.25f, ContinuousCorners.capsuleFit(80, 64, 0.58f), 0);
+        assertEquals(0f, ContinuousCorners.capsuleFit(64, 64, 0.58f), 0);
+        assertEquals(0f, ContinuousCorners.capsuleFit(64, 0, 1f), 0);
+        assertEquals(0f, ContinuousCorners.capsuleFit(330, 64, 0f), 0);
+    }
+
+    @Test public void everyPresetOptsIntoSmoothing() {
+        for (GlassConfig.Component c : GlassConfig.Component.values()) {
+            for (GlassConfig.Material m : GlassConfig.Material.values()) {
+                float amount = config.resolve(c, m).style.cornerSmoothing;
+                assertTrue(c.name() + "/" + m.name(), amount > 0 && amount <= 1);
+            }
+        }
     }
 
     @Test public void rejectsInvalidInput() {

@@ -9,6 +9,7 @@ import android.view.View;
 
 /** A glass capsule that fills with colour, iOS's determinate progress bar. */
 public class GlassProgress extends View implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     private final GlassPainter painter;
     private GlassStyle style;
@@ -82,7 +83,7 @@ public class GlassProgress extends View implements GlassSurface {
         final float radius = getHeight() / 2f;
         rect.set(0, 0, Math.max(radius * 2, getWidth() * progress), getHeight());
         paint.setColor(color != 0 ? color : GlassPalette.of(getContext()).fill);
-        canvas.drawRoundRect(rect, radius, radius, paint);
+        if (progress > 0) shape.draw(canvas, paint, rect.left, rect.top, rect.right, rect.bottom, style.cornerSmoothing);
     }
 
 }

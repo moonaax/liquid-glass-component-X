@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
     private void putPreview(LinearLayout box, View v, Component c) {
         FrameLayout holder = new FrameLayout(this);
         int height = c == PROGRESS ? 10 : c == SPINNER ? 27 : c == SEGMENTS ? 34 :
-                c == TAB_BAR || c == TAB_LENS || c == PANEL ? 64 : 44;
+                c == PANEL ? 100 : c == TAB_BAR || c == TAB_LENS ? 64 : 44;
         int width = c == SWITCH ? 62 : c == SPINNER ? 27 : c == DIALOG ? 160 : c == BUTTON ? 120 : -1;
         holder.addView(v, new FrameLayout.LayoutParams(width < 0 ? -1 : dp(width), dp(height), Gravity.CENTER));
         box.addView(holder, MATCH_PARENT, dp(Math.max(64, height + 18)));
@@ -344,12 +344,13 @@ public class MainActivity extends Activity {
             if (component == TAB_BAR || component == TAB_LENS) config.apply(dock, material);
             code.setText(export(p));
         };
+        GlassStyle s = p.style;
+        tune(controls, "圆角平滑度", s.cornerSmoothing, 1, 100, v -> s.cornerSmoothing = v, refresh);
         if (component == SEGMENTS) {
             opacity(controls, "选中块", p.fill, value -> p.fill = value, refresh);
         } else if (component == SPINNER) {
             opacity(controls, "指示器", p.ink, value -> p.ink = value, refresh);
         } else {
-            GlassStyle s = p.style;
             tune(controls, "模糊半径 · dp", s.blurDp, 64, 10, v -> s.blurDp = v, refresh);
             tune(controls, "折射强度", s.bend, 2, 100, v -> s.bend = v, refresh);
             tune(controls, "高光强度", s.shine, 1, 100, v -> s.shine = v, refresh);
@@ -381,6 +382,7 @@ public class MainActivity extends Activity {
                 : component == SPINNER ? "\"ink\":\"" + hex(p.ink) + "\""
                 : String.format(Locale.ROOT, "\"blur\":%.1f, \"bend\":%.2f, \"shine\":%.2f, \"color\":\"%s\"",
                         p.style.blurDp, p.style.bend, p.style.shine, hex(p.style.color));
+        values += String.format(Locale.ROOT, ", \"smoothing\":%.2f", p.style.cornerSmoothing);
         return String.format(Locale.ROOT, "{\"%s\": {\"%s\": {%s}}}", component.name().toLowerCase(Locale.ROOT),
                 material.name().toLowerCase(Locale.ROOT), values);
     }

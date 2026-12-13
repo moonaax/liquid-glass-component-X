@@ -16,6 +16,7 @@ import android.view.animation.OvershootInterpolator;
  * track as it slides.
  */
 public class GlassSwitch extends ViewGroup implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     private static final float WIDTH_DP = 62f;
     private static final float HEIGHT_DP = 44f;
@@ -198,15 +199,15 @@ public class GlassSwitch extends ViewGroup implements GlassSurface {
         final float right = track.right - pad;
         final float bottom = track.bottom - pad;
         if (right - left <= 0 || bottom - top <= 0) return;
-        final float radius = (bottom - top) / 2f;
+        float smoothing = thumb.style.cornerSmoothing;
 
         paint.setColor(preset == null ? blend(palette.track, palette.on, position)
                 : blend(preset.track, preset.accent, position));
-        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
+        shape.draw(canvas, paint, left, top, right, bottom, smoothing);
 
         if (!underlay) {
             paint.setColor(0x06000000);
-            canvas.drawRoundRect(left, top + 0.5f * density, right, bottom, radius, radius, paint);
+            shape.draw(canvas, paint, left, top, right, bottom, smoothing);
         }
     }
 

@@ -4,16 +4,21 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
 /** The system's spinner: eight blades fading round, as iOS draws it. */
 public class GlassSpinner extends View {
+    private final CapsuleShape shape = new CapsuleShape();
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF blade = new RectF();
+    private float smoothing;
+
+    void applyPreset(GlassConfig.Preset p) {
+        smoothing = p.style.cornerSmoothing;
+        setColor(p.ink);
+    }
     private ValueAnimator animator;
     private float turn;
     private int opacity;
@@ -34,8 +39,6 @@ public class GlassSpinner extends View {
 
     public GlassSpinner(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeCap(Paint.Cap.ROUND);
         setColor(GlassPalette.of(context).muted);
     }
 
@@ -85,16 +88,15 @@ public class GlassSpinner extends View {
         final float cy = getHeight() / 2f;
         final float outer = Math.min(getWidth(), getHeight()) / 2f - 1 * density;
         final float inner = outer * 0.52f;
-        paint.setStrokeWidth(Math.max(1.5f, outer * 0.18f));
+        float r = Math.max(1.5f, outer * 0.18f) / 2;
 
         for (int i = 0; i < 8; i++) {
-            final float angle = (float) (i * Math.PI / 4);
             final float alpha = 0.15f + 0.85f * ((i / 8f + turn) % 1f);
             paint.setAlpha(Math.round(opacity * alpha));
-            final float sx = (float) Math.cos(angle);
-            final float sy = (float) Math.sin(angle);
-            canvas.drawLine(cx + sx * inner, cy + sy * inner,
-                    cx + sx * outer, cy + sy * outer, paint);
+            canvas.save();
+            canvas.rotate(i * 45f, cx, cy);
+            shape.draw(canvas, paint, cx + inner - r, cy - r, cx + outer + r, cy + r, smoothing);
+            canvas.restore();
         }
     }
 }

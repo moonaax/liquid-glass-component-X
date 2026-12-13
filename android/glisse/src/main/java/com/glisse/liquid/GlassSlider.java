@@ -17,6 +17,7 @@ import android.view.animation.DecelerateInterpolator;
  * over, as glisse's lifted thumb does.
  */
 public class GlassSlider extends ViewGroup implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     private static final float HEIGHT_DP = 40f;
     // Leave room for the 48dp raised lens at either end of the track.
@@ -191,10 +192,9 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
                 * (underlay ? (0.7f + 0.3f * lift) : 1f);
         final float cy = getHeight() / 2f;
         rail.set(inset, cy - railHeight / 2f, getWidth() - inset, cy + railHeight / 2f);
-        final float radius = railHeight / 2f;
 
         paint.setColor(preset == null ? palette.rail : preset.track);
-        canvas.drawRoundRect(rail, radius, radius, paint);
+        shape.draw(canvas, paint, rail.left, rail.top, rail.right, rail.bottom, thumb.style.cornerSmoothing);
 
         // The thumb travels inside the track, but the fill spans its full width.
         if (displayed > 0f) {
@@ -203,7 +203,7 @@ public class GlassSlider extends ViewGroup implements GlassSurface {
                 canvas.clipRect(rail.left, rail.top, rail.left + rail.width() * displayed, rail.bottom);
             }
             paint.setColor(preset == null ? palette.fill : preset.accent);
-            canvas.drawRoundRect(rail, radius, radius, paint);
+            shape.draw(canvas, paint, rail.left, rail.top, rail.right, rail.bottom, thumb.style.cornerSmoothing);
             canvas.restore();
         }
     }

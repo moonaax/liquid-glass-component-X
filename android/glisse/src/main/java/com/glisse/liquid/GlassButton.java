@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
@@ -24,6 +23,7 @@ import android.widget.TextView;
  * its drawing below its content.</p>
  */
 public class GlassButton extends FrameLayout implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     public enum Variant { GLASS, TINTED, FILLED }
 
@@ -36,7 +36,6 @@ public class GlassButton extends FrameLayout implements GlassSurface {
         painter.invalidate();
     }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rect = new RectF();
 
     private Variant variant = Variant.GLASS;
     private int tint = 0xFF0088FF;
@@ -156,18 +155,17 @@ public class GlassButton extends FrameLayout implements GlassSurface {
     }
 
     private void drawFilled(Canvas canvas) {
-        final float radius = Math.min(getWidth(), getHeight()) / 2f;
-        rect.set(0, 0, getWidth(), getHeight());
         paint.reset();
+        paint.setAntiAlias(true);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(tint);
-        canvas.drawRoundRect(rect, radius, radius, paint);
+        canvas.drawPath(shape.path(getWidth(), getHeight(), style.cornerSmoothing), paint);
         if (highlight > 0) {
             paint.setShader(new RadialGradient(getWidth() / 2f, getHeight() / 2f,
                     120 * getResources().getDisplayMetrics().density,
                     new int[]{0x40FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
             paint.setAlpha(Math.round(255 * highlight));
-            canvas.drawRoundRect(rect, radius, radius, paint);
+            canvas.drawPath(shape.path(getWidth(), getHeight(), style.cornerSmoothing), paint);
             paint.setShader(null);
         }
     }

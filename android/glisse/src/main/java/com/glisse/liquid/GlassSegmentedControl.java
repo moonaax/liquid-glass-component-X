@@ -4,7 +4,6 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -16,6 +15,7 @@ import java.util.List;
 
 /** iOS's segmented control: a rounded track with a translucent capsule that slides between the segments. */
 public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     private static final float HEIGHT_DP = 32f;
     private static final float PADDING_DP = 2f;
@@ -25,7 +25,6 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
     private final android.view.View thumb;
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint wellPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF well = new RectF();
 
     private int selected;
     private int selectedInk = 0;
@@ -57,19 +56,19 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
         textPaint.setTextAlign(Paint.Align.CENTER);
 
         thumb = new android.view.View(context);
-        android.graphics.drawable.GradientDrawable capsule = new android.graphics.drawable.GradientDrawable();
-        capsule.setCornerRadius(HEIGHT_DP * getResources().getDisplayMetrics().density);
-        capsule.setColor((GlassPalette.of(context).segmentThumb & 0x00FFFFFF) | 0xE6000000);
-        thumb.setBackground(capsule);
+        thumb.setBackground(CapsuleShape.background(
+                (GlassPalette.of(context).segmentThumb & 0x00FFFFFF) | 0xE6000000, smoothing));
         thumb.setElevation(2f * getResources().getDisplayMetrics().density);
         addView(thumb);
     }
 
     private Integer trackColor;
+    private float smoothing;
 
     void applyPreset(GlassConfig.Preset p) {
         trackColor = p.track;
-        ((android.graphics.drawable.GradientDrawable) thumb.getBackground()).setColor(p.fill);
+        smoothing = p.style.cornerSmoothing;
+        thumb.setBackground(CapsuleShape.background(p.fill, smoothing));
         setLabelColors(p.ink, p.accent);
     }
 
@@ -190,10 +189,8 @@ public class GlassSegmentedControl extends ViewGroup implements GlassSurface {
     protected void dispatchDraw(Canvas canvas) {
         final GlassPalette palette = GlassPalette.of(getContext());
         final float density = getResources().getDisplayMetrics().density;
-        final float radius = getHeight() / 2f;
-        well.set(0, 0, getWidth(), getHeight());
         wellPaint.setColor(trackColor == null ? palette.segmentWell : trackColor);
-        canvas.drawRoundRect(well, radius, radius, wellPaint);
+        canvas.drawPath(shape.path(getWidth(), getHeight(), smoothing), wellPaint);
 
         super.dispatchDraw(canvas);
 

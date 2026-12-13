@@ -9,6 +9,7 @@ import android.view.View;
  * whatever its host draws beneath it.
  */
 class GlassThumb extends View implements GlassSurface {
+    private final CapsuleShape shape = new CapsuleShape();
 
     final GlassPainter painter;
     GlassStyle style;
@@ -25,7 +26,7 @@ class GlassThumb extends View implements GlassSurface {
         super(context);
         setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), view.getHeight() / 2f);
+                shape.outline(outline, view.getWidth(), view.getHeight(), style.cornerSmoothing);
             }
         });
         setElevation(3f * getResources().getDisplayMetrics().density);
@@ -45,6 +46,7 @@ class GlassThumb extends View implements GlassSurface {
 
     void setStyle(GlassStyle style) {
         this.style = style != null ? style : GlassStyle.clear();
+        invalidateOutline();
         painter.invalidate();
     }
 
@@ -69,8 +71,7 @@ class GlassThumb extends View implements GlassSurface {
         if (lift > 0f) painter.draw(canvas, style);
         surface.setColor(restingColor);
         surface.setAlpha(Math.round(surface.getAlpha() * (1f - 0.87f * lift)));
-        float r = getHeight() / 2f;
-        canvas.drawRoundRect(0, 0, getWidth(), getHeight(), r, r, surface);
+        canvas.drawPath(shape.path(getWidth(), getHeight(), style.cornerSmoothing), surface);
     }
 
 }

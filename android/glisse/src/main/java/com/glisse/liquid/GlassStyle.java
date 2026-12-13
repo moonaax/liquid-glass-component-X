@@ -20,6 +20,8 @@ public final class GlassStyle {
 
     /** Corner radius in dp; a capsule when {@link #capsule} is set. */
     public float cornerRadiusDp = 16f;
+    /** 0 = circular, 1 = fully smoothed. Limited by available edge length. */
+    public float cornerSmoothing;
     public boolean capsule = false;
 
     /** Overrides the glass colour (ARGB), or 0 for the palette's. */
@@ -140,6 +142,7 @@ public final class GlassStyle {
         s.variant = variant;
         s.rim = rim;
         s.cornerRadiusDp = cornerRadiusDp;
+        s.cornerSmoothing = cornerSmoothing;
         s.capsule = capsule;
         s.color = color;
         s.tintColor = tintColor;
@@ -165,6 +168,7 @@ public final class GlassStyle {
         h = h * 31 + variant.ordinal();
         h = h * 31 + rim.ordinal();
         h = h * 31 + Float.floatToIntBits(cornerRadiusDp);
+        h = h * 31 + Float.floatToIntBits(cornerSmoothing);
         h = h * 31 + (capsule ? 1 : 0);
         h = h * 31 + color;
         h = h * 31 + tintColor;

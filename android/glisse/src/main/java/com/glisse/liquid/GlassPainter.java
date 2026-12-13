@@ -76,6 +76,9 @@ public final class GlassPainter {
     private final RectF bounds = new RectF();
     private final float[] normal = new float[3];
 
+    private int pathWidth, pathHeight;
+    private float pathRadius, smoothing;
+    private Shader smoothRim;
     private Bitmap shadow;
     private int shadowKey;
 
@@ -129,8 +132,17 @@ public final class GlassPainter {
         final float blurRadius = blurDp * density * backdropScale;
 
         bounds.set(0, 0, w, h);
-        path.reset();
-        path.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+        float amount = style.capsule ? ContinuousCorners.capsuleFit(w, h, style.cornerSmoothing)
+                : ContinuousCorners.fit(w, h, radius, style.cornerSmoothing);
+        if (w != pathWidth || h != pathHeight || radius != pathRadius || amount != smoothing) {
+            pathWidth = w;
+            pathHeight = h;
+            pathRadius = radius;
+            smoothing = amount;
+            if (style.capsule) ContinuousCorners.capsule(path, w, h, amount);
+            else ContinuousCorners.build(path, w, h, radius, amount);
+            smoothRim = null;
+        }
 
         final boolean layered = style.alpha < 0.999f;
         if (layered) {
@@ -183,7 +195,19 @@ public final class GlassPainter {
             paint.setColor(0x50FFFFFF);
             canvas.drawPath(path, paint);
         } else {
-            drawRim(canvas, w, h, radius, shine, palette, density, style.rim == GlassStyle.Rim.FIELD);
+            if (smoothing > 0) {
+                if (smoothRim == null) smoothRim = new android.graphics.LinearGradient(0, 0, 0, h,
+                        0xDDFFFFFF, 0x40FFFFFF, Shader.TileMode.CLAMP);
+                paint.reset();
+                paint.setAntiAlias(true);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(2 * density);
+                paint.setShader(smoothRim);
+                paint.setAlpha(Math.round(255 * Math.min(1f, shine)));
+                canvas.drawPath(path, paint);
+            } else {
+                drawRim(canvas, w, h, radius, shine, palette, density, style.rim == GlassStyle.Rim.FIELD);
+            }
         }
 
         if (style.highlight > 0) {
@@ -356,10 +380,11 @@ public final class GlassPainter {
 
     private void drawShadow(Canvas canvas, int w, int h, float radius,
                             float density, int color) {
-        final int key = (((w * 31 + h) * 31 + Float.floatToIntBits(radius)) * 31 + color);
+        final int key = (((w * 31 + h) * 31 + Float.floatToIntBits(radius)) * 31 + color) * 31
+                + Float.floatToIntBits(smoothing);
         if (shadow == null || shadowKey != key) {
             if (shadow != null) shadow.recycle();
-            shadow = makeShadow(w, h, radius, density, color);
+            shadow = makeShadow(w, h, path, density, color);
             shadowKey = key;
         }
         final float s = 0.5f;
@@ -371,7 +396,7 @@ public final class GlassPainter {
         canvas.drawBitmap(shadow, src, dst, rimPaint);
     }
 
-    private static Bitmap makeShadow(int w, int h, float radius, float density, int color) {
+    private static Bitmap makeShadow(int w, int h, Path shape, float density, int color) {
         final float s = 0.5f;
         final int margin = Math.round(6f * density * s);
         final int bw = Math.max(1, Math.round(w * s) + 2 * margin);
@@ -382,7 +407,7 @@ public final class GlassPainter {
         canvas.translate(margin / s, margin / s);
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(color);
-        canvas.drawRoundRect(0, 0, w, h, radius, radius, paint);
+        canvas.drawPath(shape, paint);
         GlassBlur.blur(bitmap, Math.max(1, Math.round(1.5f * density * s * 2f)));
         return bitmap;
     }

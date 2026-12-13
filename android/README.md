@@ -96,6 +96,12 @@ GlassScene scene = findViewById(R.id.scene);
 scene.setLiveBackground(findViewById(R.id.live_background));
 ```
 
+### 连续圆角
+
+在「实验室」选择任意组件，调节圆角平滑度。JSON 中的 `radius` 指定面板半径（dp），`smoothing` 从 0 到 1 控制直边向圆弧的过渡，0 恢复普通圆角。各组件通过 `GlassConfig.apply` 读取自己的默认值，手动设置样式时可修改 `GlassStyle.cornerSmoothing`。
+
+面板和对话框的曲线在相邻两条边上过渡。胶囊只沿长边过渡，保留短边的半圆端部。可用长度不足时自动降低平滑度，收成正圆时降到 0。分段选中块、滑块和轨道沿用所属组件的配置。底导航的底板与选中镜头分别读取 `tab_bar` 和 `tab_lens`。
+
 ### 玻璃对话框
 
 `GlassDialog` 是当前 GlassScene 内的模态浮层。它从场景右侧向左展开，停在中央，关闭时收回右侧。玻璃、文字和按钮共用动态裁剪路径，光学圆角保持不变。Android 12 及以上开启硬件加速时，内容随展开逐渐变清晰。页面挂载后，在按钮点击回调里调用 `show(scene)`。旧版双参数方法仍可调用，触发按钮的位置不再影响动画。
