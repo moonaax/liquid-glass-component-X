@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.glisse.liquid.GlassScene xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scene"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/live_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/wallpaper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/wallpaper_sky" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/scrim" />
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:paddingTop="18dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="188dp">
+
+            <!-- Top bar -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.glisse.liquid.GlassView
+                    android:id="@+id/badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp">
+
+                    <TextView
+                        android:id="@+id/badge_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:letterSpacing="0.02"
+                        android:text="Play background"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </com.glisse.liquid.GlassView>
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.glisse.liquid.GlassView
+                    android:id="@+id/avatar"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp">
+
+                    <ImageView
+                        android:id="@+id/avatar_icon"
+                        android:layout_width="19dp"
+                        android:layout_height="19dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Profile"
+                        android:src="@drawable/ic_person" />
+                </com.glisse.liquid.GlassView>
+            </LinearLayout>
+
+            <!-- Hero -->
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.035"
+                android:shadowColor="#59000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="12"
+                android:text="Liquid Glass"
+                android:textColor="#FFFFFFFF"
+                android:textStyle="bold" android:textSize="34sp" />
+
+            <TextView
+                android:id="@+id/subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:letterSpacing="0.005"
+                android:text="Choose a finish for all controls"
+                android:textColor="#CCFFFFFF"
+                android:textSize="15sp" />
+
+            <!-- Appearance -->
+            <com.glisse.liquid.GlassView
+                android:id="@+id/panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/panel_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.09"
+                        android:text="GLASS MATERIAL"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <com.glisse.liquid.GlassSegmentedControl
+                        android:id="@+id/segments"
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:layout_marginTop="12dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/wifi_icon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_wifi" />
+
+                        <TextView
+                            android:id="@+id/wifi_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="13dp"
+                            android:layout_weight="1"
+                            android:text="Wi-Fi"
+                            android:textSize="17sp" />
+
+                        <com.glisse.liquid.GlassSwitch
+                            android:id="@+id/switch_wifi"
+                            android:layout_width="62dp"
+                            android:layout_height="44dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/sun_icon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_sun" />
+
+                        <TextView
+                            android:id="@+id/brightness_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="13dp"
+                            android:layout_weight="1"
+                            android:text="Brightness"
+                            android:textSize="17sp" />
+                    </LinearLayout>
+
+                    <com.glisse.liquid.GlassSlider
+                        android:id="@+id/slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp" />
+                </LinearLayout>
+            </com.glisse.liquid.GlassView>
+
+            <!-- Now playing -->
+            <com.glisse.liquid.GlassView
+                android:id="@+id/player"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/art"
+                            android:layout_width="62dp"
+                            android:layout_height="62dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/album_art" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/song"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
+                                android:text="Liquid"
+                                android:textSize="17sp" />
+
+                            <TextView
+                                android:id="@+id/artist"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:letterSpacing="0.01"
+                                android:text="Glisse · Refraction Sessions"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/heart"
+                            android:layout_width="21dp"
+                            android:layout_height="21dp"
+                            android:layout_marginStart="6dp"
+                            android:contentDescription="Favourite"
+                            android:src="@drawable/ic_heart" />
+                    </LinearLayout>
+
+                    <com.glisse.liquid.GlassSlider
+                        android:id="@+id/player_slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="4dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="2dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/time_played"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="1:14"
+                            android:textSize="11sp" />
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/time_total"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="3:42"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/prev"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:contentDescription="Previous"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_prev" />
+
+                        <com.glisse.liquid.GlassView
+                            android:id="@+id/play_bg"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="22dp"
+                            android:layout_marginEnd="22dp">
+
+                            <ImageView
+                                android:id="@+id/play"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Play"
+                                android:src="@drawable/ic_play" />
+                        </com.glisse.liquid.GlassView>
+
+                        <ImageView
+                            android:id="@+id/next"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:contentDescription="Next"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_next" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.glisse.liquid.GlassView>
+
+            <!-- Actions -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <com.glisse.liquid.GlassButton
+                    android:id="@+id/button_continue"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="Continue" />
+
+                <com.glisse.liquid.GlassButton
+                    android:id="@+id/button_cancel"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="Cancel" />
+            </LinearLayout>
+
+            <com.glisse.liquid.GlassTextField
+                android:id="@+id/search"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="14dp"
+                android:hint="Search glass" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Dock -->
+    <com.glisse.liquid.GlassView
+        android:id="@+id/dock"
+        android:layout_width="wrap_content"
+        android:layout_height="60dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="26dp"
+        android:padding="5dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/dock_home"
+                android:layout_width="64dp"
+                android:layout_height="match_parent"
+                android:contentDescription="Home"
+                android:padding="12dp"
+                android:src="@drawable/ic_home" />
+
+            <ImageView
+                android:id="@+id/dock_search"
+                android:layout_width="64dp"
+                android:layout_height="match_parent"
+                android:contentDescription="Search"
+                android:padding="12dp"
+                android:src="@drawable/ic_search" />
+
+            <ImageView
+                android:id="@+id/dock_library"
+                android:layout_width="64dp"
+                android:layout_height="match_parent"
+                android:contentDescription="Library"
+                android:padding="12dp"
+                android:src="@drawable/ic_library" />
+
+            <ImageView
+                android:id="@+id/dock_person"
+                android:layout_width="64dp"
+                android:layout_height="match_parent"
+                android:contentDescription="Profile"
+                android:padding="12dp"
+                android:src="@drawable/ic_person" />
+        </LinearLayout>
+    </com.glisse.liquid.GlassView>
+</com.glisse.liquid.GlassScene>
