@@ -8,6 +8,8 @@ import android.graphics.Typeface;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -29,6 +31,8 @@ import java.util.Map;
 /** Modal overlay in the same render tree as its backdrop. Call show after scene layout. */
 public final class GlassDialog extends FrameLayout {
     private final GlassView panel;
+    private final ScrollView scroll;
+    private int blurLevel;
     private final View dim;
     private final TextView title, message;
     private final Button positive, negative;
@@ -37,11 +41,10 @@ public final class GlassDialog extends FrameLayout {
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Map<View, Integer> accessibility = new IdentityHashMap<>();
     private ValueAnimator animator;
-    private View anchor, previousFocus;
+    private View previousFocus;
     private Runnable unregister, afterClose;
     private boolean closing;
-    private float dx, dy, progress, radius;
-    private final int[] location = new int[2];
+    private float progress, radius, halfSpan;
 
     public GlassDialog(Context context) {
         super(context);
@@ -57,7 +60,7 @@ public final class GlassDialog extends FrameLayout {
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(18), dp(26), dp(18), dp(18));
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content, -1, -2);
         panel.addView(scroll, -1, -2);
@@ -133,12 +136,17 @@ public final class GlassDialog extends FrameLayout {
         negative.setOnClickListener(v -> close(action));
     }
 
+    /** Kept for callers of the original button-based API. */
+    @Deprecated
     public void show(GlassScene scene, View trigger) {
+        show(scene);
+    }
+
+    public void show(GlassScene scene) {
         if (getParent() != null) return;
         if (!scene.isAttachedToWindow()) throw new IllegalStateException("Attach GlassScene before show");
         if (!configured)
             GlassConfig.load(getContext()).apply(this, GlassConfig.Material.REGULAR);
-        anchor = trigger;
         previousFocus = scene.findFocus();
         closing = false;
         progress = 0;
@@ -166,21 +174,9 @@ public final class GlassDialog extends FrameLayout {
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         if (!closing && progress == 0 && animator == null) {
-            origin();
             render(0);
             play(true);
         }
-    }
-
-    private void origin() {
-        dx = 0;
-        dy = dp(32);
-        if (anchor == null || !anchor.isShown() || anchor.getWidth() == 0) return;
-        getLocationInWindow(location);
-        int x = location[0] + getWidth() / 2, y = location[1] + getHeight() / 2;
-        anchor.getLocationInWindow(location);
-        dx = location[0] + anchor.getWidth() * 0.5f - x;
-        dy = location[1] + anchor.getHeight() * 0.5f - y;
     }
 
     private static float smooth(float start, float end, float t) {
@@ -190,36 +186,49 @@ public final class GlassDialog extends FrameLayout {
 
     private void render(float t) {
         progress = t;
-        float travel = smooth(0.04f, 0.48f, t);
-        float swing = (float) Math.sin(Math.PI * travel) * dp(9);
-        float x = dx * (1f - travel) + (dx > 0 ? -swing : swing);
-        float y = dy * (1f - travel);
-        if (x != panel.getTranslationX() || y != panel.getTranslationY()) {
+        if (Build.VERSION.SDK_INT >= 31 && isHardwareAccelerated()) {
+            // Keep the glass and its moving edge sharp. Remove the extra layer before settling.
+            int level = Math.round(ContentBlur.STEPS * (1f - smooth(0.18f, 0.78f, t)));
+            if (level != blurLevel) {
+                ContentBlur.apply(scroll, level);
+                blurLevel = level;
+            }
+        }
+        // Pin the growing contour to the physical right edge until the final release.
+        float halfW = panel.getWidth() * 0.5f;
+        float seed = dp(19) + dp(31) * smooth(0, 0.36f, t);
+        float expand = smooth(0.20f, 0.74f, t);
+        halfSpan = Math.min(halfW, seed + (halfW - seed) * expand);
+        float contact = 1.02f - 1.93f * smooth(0, 0.36f, t);
+        float release = smooth(0.45f, 0.76f, t);
+        // Let the first impact overshoot, then damp the return independently.
+        float settle = Math.max(0f, (t - 0.60f) / 0.40f);
+        float rebound = (float) Math.sin(settle * Math.PI * 2)
+                * smooth(0f, 0.16f, settle) * (1f - smooth(0.24f, 1f, settle));
+        float x = (getWidth() * 0.5f + halfSpan * contact) * (1 - release)
+                - dp(14) * rebound;
+        if (x != panel.getTranslationX()) {
             panel.setTranslationX(x);
-            panel.setTranslationY(y);
             // Only the moving drop needs a new sample position. Keep the optical radius fixed.
             panel.invalidate();
         }
         dim.setAlpha(smooth(0f, 0.72f, t));
         panel.setAlpha(smooth(0f, 0.12f, t));
-        float settle = Math.max(0, (t - 0.65f) / 0.35f);
-        float rebound = (float) Math.sin(settle * Math.PI * 2) * (1 - settle);
-        panel.setScaleX(1f + 0.044f * rebound);
-        panel.setScaleY(1f - 0.029f * rebound);
+        panel.setScaleX(1f - 0.082f * rebound);
+        panel.setScaleY(1f + 0.068f * rebound);
         invalidate();
     }
 
     // Slide the four extrema around a soft oval. Adjacent arcs share tangent
     // directions, including when the straight sections grow out of the oval.
     private void outline(float t) {
-        float halfW = panel.getWidth() * 0.5f, halfH = panel.getHeight() * 0.5f;
+        float halfH = panel.getHeight() * 0.5f;
         float size = dp(17) + dp(26) * smooth(0, 0.38f, t);
-        float spread = smooth(0.32f, 0.77f, t);
         float rise = smooth(0.29f, 0.73f, t);
         float liquid = 1f - smooth(0.42f, 0.74f, t);
         float phase = t * 11f;
         float squeeze = 0.085f * liquid * (float) Math.cos(phase);
-        float w = Math.min(halfW, size * (1 + squeeze) * (1 - spread) + halfW * spread);
+        float w = halfSpan;
         float h = Math.min(halfH, size * (1 - squeeze) * (1 - rise) + halfH * rise);
         float settle = smooth(0.43f, 0.77f, t);
         float corner = Math.min(dp(radius), Math.min(w, h));
@@ -241,8 +250,8 @@ public final class GlassDialog extends FrameLayout {
         drop.lineTo(-w, left - y);
         drop.cubicTo(-w, left - y - k * (ry + left), top - x - k * (rx + top), -h, top - x, -h);
         drop.close();
-        transform.setScale(panel.getScaleX() * (dx > 0 ? -1 : 1), panel.getScaleY() * (dy > 0 ? -1 : 1));
-        transform.postTranslate(panel.getX() + halfW, panel.getY() + halfH);
+        transform.setScale(panel.getScaleX(), panel.getScaleY());
+        transform.postTranslate(panel.getX() + panel.getWidth() * 0.5f, panel.getY() + halfH);
         drop.transform(transform);
     }
 
@@ -265,7 +274,7 @@ public final class GlassDialog extends FrameLayout {
         stop();
         ValueAnimator a = ValueAnimator.ofFloat(progress, opening ? 1f : 0f);
         animator = a;
-        a.setDuration(opening ? 560 : Math.round(365 * progress));
+        a.setDuration(opening ? 430 : Math.round(290 * progress));
         a.setInterpolator(new LinearInterpolator());
         a.addUpdateListener(animation -> render((float) animation.getAnimatedValue()));
         a.addListener(new AnimatorListenerAdapter() {
@@ -307,14 +316,39 @@ public final class GlassDialog extends FrameLayout {
 
     @Override protected void onDetachedFromWindow() {
         stop();
+        if (Build.VERSION.SDK_INT >= 31 && blurLevel != 0) {
+            ContentBlur.apply(scroll, 0);
+            blurLevel = 0;
+        }
         if (unregister != null) unregister.run();
         unregister = afterClose = null;
         for (Map.Entry<View, Integer> e : accessibility.entrySet())
             e.getKey().setImportantForAccessibility(e.getValue());
         accessibility.clear();
         if (previousFocus != null && previousFocus.isAttachedToWindow()) previousFocus.requestFocus();
-        previousFocus = anchor = null;
+        previousFocus = null;
         super.onDetachedFromWindow();
+    }
+
+    // Immutable effects are shared across dialogs on the UI thread, without retaining views.
+    @android.annotation.TargetApi(31)
+    private static final class ContentBlur {
+        static final int STEPS = 12;
+        private static final RenderEffect[] effects = new RenderEffect[STEPS + 1];
+        private static float density;
+
+        static void apply(View target, int level) {
+            float scale = target.getResources().getDisplayMetrics().density;
+            if (density != scale) {
+                java.util.Arrays.fill(effects, null);
+                density = scale;
+            }
+            if (level > 0 && effects[level] == null) {
+                float radius = Math.min(16f, 4.5f * scale) * level / STEPS;
+                effects[level] = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
+            }
+            target.setRenderEffect(effects[level]);
+        }
     }
 
     @android.annotation.TargetApi(33)

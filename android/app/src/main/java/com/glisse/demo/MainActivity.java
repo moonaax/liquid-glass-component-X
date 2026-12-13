@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
                     dialog.setNegativeButton("取消", null);
                     dialog.setPositiveButton("确定", () ->
                             Toast.makeText(this, "已确认", Toast.LENGTH_SHORT).show());
-                    dialog.show(findViewById(R.id.scene), anchor);
+                    dialog.show(findViewById(R.id.scene));
                 });
                 v = launch;
                 break;

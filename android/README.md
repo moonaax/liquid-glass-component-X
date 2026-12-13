@@ -98,7 +98,7 @@ scene.setLiveBackground(findViewById(R.id.live_background));
 
 ### 玻璃对话框
 
-`GlassDialog` 是当前 GlassScene 内的模态浮层。展开和收起时，玻璃、文字和按钮共用同一条动态裁剪路径。光学圆角保持不变，避免逐帧重建边缘和阴影贴图。页面挂载后，在按钮点击回调里展示。传入按钮作为展开和收起的起点，传入 null 时从中心下方展开。
+`GlassDialog` 是当前 GlassScene 内的模态浮层。它从场景右侧向左展开，停在中央，关闭时收回右侧。玻璃、文字和按钮共用动态裁剪路径，光学圆角保持不变。Android 12 及以上开启硬件加速时，内容随展开逐渐变清晰。页面挂载后，在按钮点击回调里调用 `show(scene)`。旧版双参数方法仍可调用，触发按钮的位置不再影响动画。
 
 ```java
 button.setOnClickListener(anchor -> {
@@ -108,7 +108,7 @@ button.setOnClickListener(anchor -> {
     dialog.setMessage("保存后会更新当前组件的预设。");
     dialog.setNegativeButton("取消", null);
     dialog.setPositiveButton("保存", this::savePreset);
-    dialog.show(scene, anchor);
+    dialog.show(scene);
 });
 ```
 
